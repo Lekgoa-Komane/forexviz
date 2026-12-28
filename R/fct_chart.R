@@ -5,8 +5,8 @@ default_days_back <- function(timeframe) {
     timeframe,
     weekly = 365 * 3,
     daily = 34 * 7,
-    h4 = 4 * 7,
-    h1 = 7,
+    h4 = 8 * 7,
+    h1 = 2 * 7,
     7
   )
 }

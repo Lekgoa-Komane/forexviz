@@ -7,6 +7,7 @@
 app_server <- function(input, output, session) {
   # ---- Config: loaded once for each user session -------------------------
   config <- forexdatasets::load_config()
+  engine_config <- forexengine::load_engine_config()
 
   # >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
   # WELCOME PAGE LOGIC: Handle switching the screens
@@ -25,7 +26,7 @@ app_server <- function(input, output, session) {
   )
 
   # ---- Chart module (iteration 2) -------------------------------
-  mod_chart_server("chart", config = config)
+  mod_chart_server("chart", config = config, engine_config = engine_config)
 
   # Other modules re-added in later iterations:
   # mod_journal_review_server("journal", journal_con)

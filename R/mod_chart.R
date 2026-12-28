@@ -221,7 +221,7 @@ mod_chart_ui <- function(id) {
 #' @importFrom shiny renderUI
 #' @importFrom echarts4r renderEcharts4r
 #' @noRd
-mod_chart_server <- function(id, config) {
+mod_chart_server <- function(id, config, engine_config) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
 
@@ -440,7 +440,7 @@ mod_chart_server <- function(id, config) {
           timeframe = sel$timeframe,
           ticker = sel$ticker,
           asset_class = sel$asset_class,
-          config = config
+          engine_config = engine_config
         ),
         error = function(e) {
           logger::log_error("Failed to load registry: {conditionMessage(e)}")
@@ -461,7 +461,7 @@ mod_chart_server <- function(id, config) {
           timeframe = sel$timeframe,
           ticker = sel$ticker,
           asset_class = sel$asset_class,
-          config = config
+          engine_config = engine_config
         ),
         error = function(e) {
           logger::log_error("Failed to load bos_choch: {conditionMessage(e)}")
@@ -485,7 +485,7 @@ mod_chart_server <- function(id, config) {
           timeframe = source_tf,
           ticker = sel$ticker,
           asset_class = sel$asset_class,
-          config = config
+          engine_config = engine_config
         ),
         error = function(e) {
           logger::log_error(
