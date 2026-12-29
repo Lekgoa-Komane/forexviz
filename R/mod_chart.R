@@ -517,8 +517,22 @@ mod_chart_server <- function(id, config, engine_config) {
         sel$asset_class %in% overlay_asset_classes
       registry <- if (wanted) registry_selected() else NULL
 
+      sw_t <- if (!is.null(registry)) {
+        format(
+          registry$formed_at[registry$type %in% c("swing_high", "swing_low")],
+          tz = "UTC",
+          format = "%Y-%m-%d %H:%M:%S"
+        )
+      }
+      if (!is.null(registry)) {
+        logger::log_info(
+          "swing times found on chart: {sum(sw_t %in% cd$time_chr)} of {length(sw_t)} ({sel$ticker} {sel$timeframe})"
+        )
+      }
+
       build_swing_series(
         registry = registry,
+        candle_times = cd$date_time,
         last_time = max(cd$date_time, na.rm = TRUE),
         decimals = y_decimals(),
         show_high = show_high,

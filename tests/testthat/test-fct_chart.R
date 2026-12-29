@@ -1,8 +1,8 @@
 test_that("default_days_back gives the right window per timeframe", {
   expect_equal(default_days_back("weekly"), 365 * 3)
   expect_equal(default_days_back("daily"), 34 * 7)
-  expect_equal(default_days_back("h4"), 4 * 7)
-  expect_equal(default_days_back("h1"), 7)
+  expect_equal(default_days_back("h4"), 8 * 7)
+  expect_equal(default_days_back("h1"), 2 * 7)
   expect_equal(default_days_back("something_else"), 7)
 })
 

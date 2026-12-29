@@ -12,6 +12,11 @@
 #' @param last_time POSIXct, time of the last candle on the chart.
 #' @param decimals Number of decimals for the price labels.
 #' @param show_high,show_low FALSE empties the high or the low series.
+#' @param candle_times POSIXct vector, the times of the candles on the chart.
+#'   Each swing is put on the candle whose bar contains it, and a swing with no
+#'   such candle is left out. This matters: the zoom cannot hide a point that
+#'   is not on the chart, so its price would stretch the price axis and squash
+#'   the candles. NULL means no check.
 #' @return A named list of four echarts series.
 #' @noRd
 build_swing_series <- function(
@@ -19,22 +24,36 @@ build_swing_series <- function(
   last_time,
   decimals,
   show_high = TRUE,
-  show_low = TRUE
+  show_low = TRUE,
+  candle_times = NULL
 ) {
   swing_types <- c("swing_high", "swing_low")
   has_rows <- !is.null(registry) && nrow(registry) > 0L
   sw <- if (has_rows) registry[registry$type %in% swing_types, ] else NULL
   has_rows <- !is.null(sw) && nrow(sw) > 0L
 
+  # Put every swing on a candle that is on the chart, drop the rest.
+  candle_idx <- NULL
+  if (has_rows && !is.null(candle_times)) {
+    candle_idx <- swing_candle_index(sw$formed_at, candle_times)
+    on_chart <- !is.na(candle_idx)
+    sw <- sw[on_chart, ]
+    candle_idx <- candle_idx[on_chart]
+    has_rows <- nrow(sw) > 0L
+  }
+
   broken <- if (has_rows) {
     !is.na(sw$invalidated_at) & sw$invalidated_at <= last_time
   } else {
     logical(0)
   }
-  times <- if (has_rows) {
+  times <- if (!has_rows) {
+    character(0)
+  } else if (is.null(candle_idx)) {
     format(sw$formed_at, tz = "UTC", format = "%Y-%m-%d %H:%M:%S")
   } else {
-    character(0)
+    # the candle's own time text, so it always matches the chart's time axis
+    format(candle_times[candle_idx], tz = "UTC", format = "%Y-%m-%d %H:%M:%S")
   }
 
   points <- function(type, is_broken, show) {
@@ -78,6 +97,32 @@ build_swing_series <- function(
       TRUE
     )
   )
+}
+
+#' Which candle does each time belong to?
+#'
+#' A time belongs to the last candle that starts at or before it, as long as it
+#' is less than one and a half bars later. So a registry time at the start of a
+#' bar (old engine), at the close of a daily bar (23:59) or at the Friday close
+#' of a weekly bar all land on the right candle. A time before the first candle,
+#' or far after the last one, belongs to no candle.
+#'
+#' @param times POSIXct, the times to place (for example formed_at).
+#' @param candle_times POSIXct, the candle times on the chart, oldest first.
+#' @return Integer vector, one candle position per time, NA if none.
+#' @noRd
+swing_candle_index <- function(times, candle_times) {
+  ct <- as.numeric(candle_times)
+  tt <- as.numeric(times)
+  if (length(ct) == 0L) {
+    return(rep(NA_integer_, length(tt)))
+  }
+  idx <- findInterval(tt, ct) # 0 = before the first candle
+  idx[idx == 0L] <- NA_integer_
+  one_bar <- if (length(ct) >= 2L) stats::median(diff(ct)) else Inf
+  too_late <- !is.na(idx) & (tt - ct[pmax(idx, 1L)]) >= 1.5 * one_bar
+  idx[too_late] <- NA_integer_
+  idx
 }
 
 #' One swing series: look and feel for highs or lows, bright or dimmed
